@@ -1,0 +1,20 @@
+{
+  "name": "minotech-service-api",
+  "version": "1.0.0",
+  "description": "This template deploys an HTTP API on AWS Lambda and API Gateway with Node.js. One `GET /` endpoint returns a JSON message. Start here when you want an HTTP endpoint and no database.",
+  "main": "handler.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1185.0",
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/client-ses": "^3.1185.0",
+    "@aws-sdk/client-ssm": "^3.1188.0",
+    "@aws-sdk/lib-dynamodb": "^3.1185.0",
+    "@aws-sdk/s3-request-presigner": "^3.1185.0",
+    "git": "^0.1.5"
+  }
+}

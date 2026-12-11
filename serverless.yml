@@ -1,0 +1,119 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: caveminotaur
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: minotech-service-api
+
+provider:
+  name: aws
+  runtime: nodejs24.x
+  architecture: arm64
+  region: us-east-1
+  profile: awscred
+  environment:
+    REQUESTS_TABLE: !Ref RequestsTable
+    ATTACHMENTS_BUCKET: !Ref AttachmentsBucket
+    SES_SENDER_EMAIL: caveminotaur@gmail.com
+    SES_RECIPIENT_EMAIL: caveminotaur@gmail.com
+    ADMIN_API_KEY_PARAMETER: /minotech/${sls:stage}/admin-api-key
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+          Resource: !GetAtt RequestsTable.Arn
+
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+            - s3:GetObject
+            - s3:DeleteObject
+          Resource:
+            - !Join
+              - ""
+              - - !GetAtt AttachmentsBucket.Arn
+                - "/*"
+
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+          Resource:
+            - arn:aws:ses:${aws:region}:${aws:accountId}:identity/${self:provider.environment.SES_SENDER_EMAIL}
+        - Effect: Allow
+          Action:
+            - ssm:GetParameter
+          Resource:
+            - arn:aws:ssm:${aws:region}:${aws:accountId}:parameter/minotech/${sls:stage}/admin-api-key
+
+
+
+
+functions:
+  createRequest:
+    handler: functions/createRequest.createRequest
+    events:
+      - httpApi:
+          path: /requests
+          method: post
+  getRequest:
+    handler: functions/getRequest.getRequest
+    events:
+      - httpApi:
+          path: /requests/{id}
+          method: get
+  updateRequest:
+    handler: functions/updateRequest.updateRequest
+    events:
+      - httpApi:
+          path: /requests/{id}
+          method: put
+  
+  deleteRequest:
+    handler: functions/deleteRequest.deleteRequest
+    events:
+      - httpApi:
+          path: /requests/{id}
+          method: delete
+  uploadAttachment:
+    handler: functions/uploadAttachment.uploadAttachment
+    events:
+      - httpApi:
+          path: /requests/{id}/upload
+          method: post
+resources:
+  Resources:
+
+    RequestsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:service}-${sls:stage}-requests
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: requestId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: requestId
+            KeyType: HASH
+
+    AttachmentsBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ${self:service}-${sls:stage}-${aws:accountId}-attachments
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          BlockPublicPolicy: true
+          IgnorePublicAcls: true
+          RestrictPublicBuckets: true
+        CorsConfiguration:
+          CorsRules:
+            - AllowedHeaders:
+                - '*'
+              AllowedMethods:
+                - GET
+                - PUT
+              AllowedOrigins:
+                - 'http://localhost:3000'
+              MaxAge: 3600
